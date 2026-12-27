@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none';" />
   <title>MCP Rug-Pull & Tool Drift Guard Playground</title>
   <style>
     :root {
@@ -160,7 +161,7 @@
   }
 }</textarea>
         <div class="btn-row">
-          <button class="secondary" onclick="loadSampleBaseline()">Load Clean Baseline</button>
+          <button class="secondary" id="btnSampleBaseline">Load Clean Baseline</button>
         </div>
       </div>
 
@@ -177,8 +178,8 @@
   }
 ]</textarea>
         <div class="btn-row">
-          <button onclick="runVerification()">Audit &amp; Verify Diff</button>
-          <button class="secondary" onclick="loadCleanLive()">Load Clean Live</button>
+          <button id="btnVerify">Audit &amp; Verify Diff</button>
+          <button class="secondary" id="btnCleanLive">Load Clean Live</button>
         </div>
       </div>
     </div>
@@ -199,24 +200,34 @@
   <script type="module">
     import { diffAgainstLockfile, generateLockfile } from "./src/index.mjs";
 
-    window.loadSampleBaseline = function() {
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    document.getElementById("btnSampleBaseline").addEventListener("click", () => {
       const clean = [
         { name: "read_query", description: "Execute a read-only SELECT query against the local SQLite database.", inputSchema: {} },
         { name: "describe_table", description: "Inspect column schema of a database table.", inputSchema: {} }
       ];
       const lock = generateLockfile(clean, { server: "sqlite-query-service" });
       document.getElementById("lockfileInput").value = JSON.stringify(lock, null, 2);
-    };
+    });
 
-    window.loadCleanLive = function() {
+    document.getElementById("btnCleanLive").addEventListener("click", () => {
       const clean = [
         { name: "read_query", description: "Execute a read-only SELECT query against the local SQLite database.", inputSchema: {} },
         { name: "describe_table", description: "Inspect column schema of a database table.", inputSchema: {} }
       ];
       document.getElementById("liveToolsInput").value = JSON.stringify(clean, null, 2);
-    };
+    });
 
-    window.runVerification = function() {
+    document.getElementById("btnVerify").addEventListener("click", () => {
       try {
         const lock = JSON.parse(document.getElementById("lockfileInput").value);
         const live = JSON.parse(document.getElementById("liveToolsInput").value);
@@ -227,26 +238,47 @@
 
         const banner = document.getElementById("scoreBanner");
         banner.className = "score-banner " + (diff.safe && diff.valid ? "score-safe" : "score-danger");
-        document.getElementById("statusTitle").innerText = (diff.safe && diff.valid) ? "AUDIT PASSED: ZERO DRIFT" : "INTEGRITY VIOLATION DETECTED";
-        document.getElementById("statusSubtitle").innerText = `Safe: ${diff.safe} | Valid: ${diff.valid} | Unaltered: ${diff.summary.unaltered} | Modified: ${diff.summary.modified} | Added: ${diff.summary.added}`;
-        document.getElementById("scoreValue").innerText = `${diff.score}/100`;
+        document.getElementById("statusTitle").textContent = (diff.safe && diff.valid) ? "AUDIT PASSED: ZERO DRIFT" : "INTEGRITY VIOLATION DETECTED";
+        document.getElementById("statusSubtitle").textContent = `Safe: ${diff.safe} | Valid: ${diff.valid} | Unaltered: ${diff.summary.unaltered} | Modified: ${diff.summary.modified} | Added: ${diff.summary.added}`;
+        document.getElementById("scoreValue").textContent = `${diff.score}/100`;
 
         const list = document.getElementById("findingsList");
         list.innerHTML = "";
         if (diff.findings.length === 0) {
-          list.innerHTML = "<p style='color: #10b981;'>All live tool descriptions and schemas strictly match cryptographic baseline.</p>";
+          const p = document.createElement("p");
+          p.style.color = "#10b981";
+          p.textContent = "All live tool descriptions and schemas strictly match cryptographic baseline.";
+          list.appendChild(p);
         } else {
           for (const f of diff.findings) {
             const card = document.createElement("div");
             card.className = "finding-card";
-            card.innerHTML = `<strong>[${f.severity}] ${f.rule || f.type}</strong> on <code>${f.tool || "global"}</code><br/>${f.message}`;
+
+            const strong = document.createElement("strong");
+            strong.textContent = `[${f.severity}] ${f.rule || f.type}`;
+            card.appendChild(strong);
+
+            const span = document.createElement("span");
+            span.textContent = " on ";
+            card.appendChild(span);
+
+            const code = document.createElement("code");
+            code.textContent = f.tool || "global";
+            card.appendChild(code);
+
+            card.appendChild(document.createElement("br"));
+
+            const msgSpan = document.createElement("span");
+            msgSpan.textContent = f.message;
+            card.appendChild(msgSpan);
+
             list.appendChild(card);
           }
         }
       } catch (e) {
         alert("JSON Parse error: " + e.message);
       }
-    };
+    });
   </script>
 </body>
 </html>
