@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline';">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MCP Rug-Pull & Tool Drift Guard Playground</title>
   <style>
@@ -197,6 +198,11 @@
   </main>
 
   <script type="module">
+    function escapeHtml(str) {
+      if (typeof str !== 'string') return String(str || '');
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     import { diffAgainstLockfile, generateLockfile } from "./src/index.mjs";
 
     window.loadSampleBaseline = function() {
@@ -239,7 +245,7 @@
           for (const f of diff.findings) {
             const card = document.createElement("div");
             card.className = "finding-card";
-            card.innerHTML = `<strong>[${f.severity}] ${f.rule || f.type}</strong> on <code>${f.tool || "global"}</code><br/>${f.message}`;
+            card.innerHTML = `<strong>[${escapeHtml(f.severity)}] ${escapeHtml(f.rule || f.type)}</strong> on <code>${escapeHtml(f.tool || "global")}</code><br/>${escapeHtml(f.message)}`;
             list.appendChild(card);
           }
         }
