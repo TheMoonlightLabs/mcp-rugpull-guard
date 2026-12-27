@@ -1,0 +1,25 @@
+{
+  "name": "mcp-rugpull-guard",
+  "version": "1.0.0",
+  "description": "Zero-dependency MCP Tool Rug-Pull, Description Drift & Shadow Injection SAST/DAST Linter for AI Agent Developers",
+  "main": "src/index.mjs",
+  "type": "module",
+  "bin": {
+    "mcp-rugpull-guard": "./bin/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "security",
+    "rug-pull",
+    "prompt-injection",
+    "ai-agent",
+    "tool-poisoning",
+    "claude-code",
+    "devsecops"
+  ],
+  "author": "Knox (@knox)",
+  "license": "MIT"
+}
